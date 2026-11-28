@@ -6,3 +6,13 @@
 .codemie/
 node_modules/
 .DS_Store
+
+# private interview intel from internal chats
+notes/gc-intel.md
+practice/react/sandbox/
+
+# private: STAR stories mention internal project and Jira details
+notes/star-stories.md
+
+# your own solutions stay local (stubs are pushed for others)
+*.mine.js

@@ -118,3 +118,53 @@ await Promise.all(ids.map(id => fetchUser(id)));     // parallel (~100ms)
 - **Microtask**: `.then/catch/finally`, `await` ke baad ka code, `queueMicrotask`, `MutationObserver`. **Macrotask**: `setTimeout`, `setInterval`, I/O, UI events, `setImmediate` (Node).
 - Order: poora sync code → **saare** microtasks (beech mein naye microtask bane to wo bhi) → **ek** macrotask → phir se saare microtasks → …
 - `all`: sab pass hone chahiye, pehla reject aate hi fail (dashboard jahan sab data zaroori ho). `allSettled`: kabhi reject nahi hota, sabka status deta hai (bulk email ya partial dashboard). `any`: pehla success, sab fail hon to `AggregateError` (multiple CDN/mirror). `race`: pehla jo settle ho, chahe pass ya fail (timeout lagana).
+
+---
+
+## Round 4 (Sat 28 Nov): weak-spot re-drill, ~5.7/9 (63%)
+
+✅ Sahi: `.catch` chain flow (Q4), same promise pe do `.then` (Q5), event loop puzzle A C G D F B E (Q6), sequential vs parallel code (Q8). Round 3 ke `.catch` aur event-loop galtiyan fix ho gayi.
+
+### ⚠️ Lost `this` ka exact output bolo
+```js
+const handler = new Btn().click; handler();
+// TypeError: Cannot read properties of undefined (reading 'label')
+```
+Sirf "this kho jayega" kaafi nahi. Class body **strict** hoti hai, isliye `this` = `undefined` (global nahi), aur `undefined.label` = **TypeError**.
+
+### ❌ Lost `this` fix karne ke 3 tareeke
+```js
+class Btn {
+  constructor() { this.label = "Save"; this.click = this.click.bind(this); } // 1. constructor mein bind
+  // 2. arrow class field: har instance ki apni copy, this lexical
+  clickArrow = () => this.label;
+}
+const b = new Btn();
+button.addEventListener("click", () => b.click());               // 3. call-site pe wrapper arrow
+```
+Trade-off: arrow field har instance pe nayi function banata hai (prototype pe nahi hota). React class components mein ye hi pattern tha.
+
+### ❌ Arrow function ko `new` nahi kar sakte
+```js
+const Person = (name) => { this.name = name; };
+new Person("A");   // TypeError: Person is not a constructor
+```
+Arrow ke paas apna `this` nahi, `prototype` nahi, `[[Construct]]` nahi. `new` ke 4 steps arrow pe chal hi nahi sakte. (`arguments` aur `super` bhi nahi hote.)
+
+### ❌ try/catch bina `await` ke async error nahi pakadta
+```js
+function run1() { try { fail(); } catch { console.log("caught 1"); } }   // ❌ nahi pakda
+async function run2() { try { await fail(); } catch (e) { console.log("caught 2", e.message); } } // ✅ caught 2 boom
+```
+`async` function kabhi **throw** nahi karta: wo ek **rejected promise return** karta hai. `run1` mein try block sync khatam ho gaya, rejection baad mein aaya → **unhandled rejection**, Node crash.
+- `return fail()` try ke andar → error caller ko jayega, ye catch nahi chalega.
+- `return await fail()` → yahi catch pakdega. Isliye try ke andar `return await` likho.
+
+### ❌ `Promise.all` reject hone pe baaki promises chalte rehte hain
+Promise "run" nahi hota, wo ek already-chal-rahe kaam ka **result** hai. `fetchUser(1)` call hote hi request chali gayi. `Promise.all` pehle reject pe **turant reject** hota hai, lekin baaki requests chalti rehti hain, bas unke results ignore hote hain. Rokna ho to `AbortController` (`fetch(url, { signal })`).
+Baaki results bhi chahiye → `Promise.allSettled`.
+
+### 💡 Q8 polish
+- `return await Promise.all(...)` mein `await` faltu hai (try/catch na ho to): `return Promise.all(ids.map(fetchUser))`.
+- Lekin `ids.map(fetchUser)` se careful: `map` `(value, index, arr)` bhejta hai. `parseInt` wala bug yahi hai (`["1","2"].map(parseInt)` → `[1, NaN]`).
+- Error case: sequential mein pehli fail pe loop ruk jata hai (aage fetch nahi honge); parallel mein `Promise.all` reject. Fix: loop ke andar try/catch, ya `allSettled`.

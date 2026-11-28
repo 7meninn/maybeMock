@@ -16,6 +16,19 @@ Atak jao ya apna answer compare karna ho, to `polyfills/polyfills.solutions.js` 
 SOLUTIONS=1 node --test practice/polyfills/polyfills.test.js
 ```
 
+## DSA
+GC-level problems (SME-style + Blind 75 core + data structures). Details aur pattern cheat-sheet [`dsa/README.md`](dsa/README.md) mein hai.
+```bash
+node --test practice/dsa/01-sme-problems.test.js
+```
+
+## React
+Vite playground: `practice/react/src/drills/` mein ek file = ek drill (counter, stopwatch, ...).
+```bash
+cd practice/react && npm install && npm run dev
+```
+Phir browser mein `http://localhost:5173`.
+
 ## Tasks
 Har task ke folder mein `README.md` (spec), `solution.js` (tumhara code) aur `solution.test.js` hain.
 ```bash
