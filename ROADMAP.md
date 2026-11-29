@@ -63,6 +63,7 @@ Confidence: 🔴 kamzor · 🟡 theek-thaak · 🟢 interview-ready
 | Time | Kya | Kaise |
 |---|---|---|
 | 3.5h | ⭐ **React: build karte hue seekho** (`practice/react`) | 1. Counter (JSX, component, `useState`, events) → 2. **Stopwatch** (`useEffect`, `setInterval`, cleanup, `useRef`) → 3. Filter + sort list (keys, controlled input, derived state) → 4. **Pagination** → 5. Debounced search (custom hook `useDebounce`) → 6. Fetch with loading/error. Har drill ke saath sirf uski interview theory |
+| +5h | **React extended scope** (drills 07–14, Tier A pehle) | **Tier A (GC se pehle):** 07 Context → 08 useReducer cart → 09 memo/useCallback/useMemo → 14 lazy + ErrorBoundary. **Tier B (time ho to):** 10 forms → 11 Router → 12 Redux Toolkit + Zustand → 13 useFetch + TanStack Query. **Theory-only:** SSR/Next.js/RSC, React 19, folder structure, state kahan rakhein (`notes/react-theory.md` end) |
 | 1h | **React theory card** | Virtual DOM + reconciliation + keys, re-render kab hota hai, props vs state, lifting state, controlled vs uncontrolled, lifecycle ↔ `useEffect`, `useMemo`/`useCallback`/`React.memo`, Context vs Redux (3 principles, thunk), ErrorBoundary, lazy/Suspense, Router basics |
 
 ## Sun 29 Nov (mock ka din)

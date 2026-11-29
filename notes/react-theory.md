@@ -92,3 +92,39 @@ Re-render ke baad React naye aur purane tree ko compare karta hai. Same position
 
 **Pure helper component ke bahar**
 `formatTime` state/props use nahi karta, to use file level pe rakho. Har render pe naya function nahi banega, aur use alag se test bhi kar sakte ho.
+
+---
+
+## Theory-only (drill nahi, sirf bolna aana chahiye)
+
+**SSR vs CSR vs SSG, aur Next.js kyun?**
+CSR (Vite/CRA): browser khaali HTML + JS bundle leta hai, phir render karta hai, isliye first paint slow hai aur SEO kamzor. SSR: server har request pe HTML banata hai, phir client "hydrate" karke interactive banata hai. SSG: HTML build time pe banta hai (blogs/docs). Next.js ye teeno deta hai, file-based routing aur API routes ke saath.
+
+**React Server Components (RSC) kya hain?**
+Ye components sirf server pe chalte hain: DB/API seedha padh sakte hain aur unka JS browser mein jaata hi nahi (bundle chhota). Interactivity (state, onClick) chahiye to file ke top pe `"use client"`. Next.js App Router mein default server component hota hai.
+
+**Hydration kya hai? Hydration mismatch?**
+Server ka HTML aur client ka pehla render same hona chahiye; React existing DOM pe event handlers jodta hai. Mismatch tab hota hai jab render mein `Date.now()`, `Math.random()` ya `window` use ho. Fix: aisi cheez `useEffect` mein karo.
+
+**React 19 mein naya kya hai?**
+- Actions: `<form action={fn}>`, `useActionState` (pending + result), `useFormStatus`
+- `useOptimistic`: UI turant update, server fail ho to wapas
+- `use(promise | context)`: Suspense ke saath promise padhna, aur condition ke andar bhi chal sakta hai
+- `ref` ab normal prop hai, `forwardRef` ki zaroorat kam
+- React Compiler: memo/useCallback apne aap lagata hai (build step)
+- `<title>`/`<meta>` component ke andar likh sakte ho
+
+**Bade React app ka folder structure?**
+Feature-based (by domain) rakho, type-based (saare components ek folder) nahi:
+`src/features/cart/{components, hooks, api, cartSlice.js}`, `src/shared/{ui, hooks, utils}`, `src/app/{routes, store, providers}`. Rule: feature apne andar ki cheezein export kare (`index.js`), dusra feature andar ki files seedha import na kare.
+
+**Custom hook design ke rules?**
+Naam `use` se. Ek kaam kare. Object return karo jab 3+ values hon (`{ data, loading, error }`), array jab 2 hon aur rename karna common ho (`[value, setValue]`). Andar side effects ka cleanup khud kare. Hook logic share karta hai, state nahi.
+
+**State kahan rakhein? (decision order)**
+1. Ek component ka hai → `useState`
+2. Do siblings ko chahiye → common parent mein lift karo
+3. Bahut door tak, kam badalta hai (theme, user, locale) → Context
+4. Bahut jagah, baar baar badalta hai, complex updates → Redux Toolkit / Zustand
+5. Server se aaya data → TanStack Query / RTK Query (cache, refetch, dedupe)
+6. URL mein rakhne layak (filters, page, tab) → search params
