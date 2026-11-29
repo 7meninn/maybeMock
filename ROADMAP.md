@@ -29,7 +29,7 @@ Har session ke baad update hoga. Weight = interview mein us area ka andaazan his
 | 3 | JS coding tasks (data processing + async) | 🔴 P1 | 6 | ✅ T01–T03 done (T01 mein `module.exports` fix baaki) | 🟢 |
 | 4 | DSA: SME problems + DS implementations | 🔴 P1 | 15 | 🟡 01 SME: 43/43 ✅. 03 DS: Stack + LinkedList 15/15 ✅, BST/HashMap/LS/LRU baaki. 02 baaki | 🟡 |
 | 5 | PBE project deep-dive (architecture, auth, data, infra, stories) | 🔴 P1 | 10 | ⬜ | — |
-| 6 | React (hooks, re-render, memo, context, Redux, forms, router, ErrorBoundary/lazy) | 🔴 P1 | 12 | ⬜ | — |
+| 6 | React (hooks, re-render, memo, context, Redux, forms, router, ErrorBoundary/lazy) | 🔴 P1 | 12 | 🟡 Drills 1–2 ✅ (Counter 3.5/5, Stopwatch 2/4): useState, snapshot, batching, props, useEffect/cleanup, stale closure, useRef. Weak: Rules of Hooks ki wajah, cleanup order, deps-mein-state ka nuksaan, drift. Baaki: drills 3–6 + memo/context/Redux/router | 🔴 |
 | 7 | Node + Express + REST/HTTP | 🟠 P2 | 8 | ⬜ | — |
 | 8 | Gen AI / agents / MCP / RAG / AI validation | 🟠 P2 | 7 | ⬜ | — |
 | 9 | Databases: SQL by hand, MongoDB/Mongoose, PG vs Mongo, ORM/ODM | 🟠 P2 | 6 | ⬜ | — |
@@ -38,7 +38,7 @@ Har session ke baad update hoga. Weight = interview mein us area ka andaazan his
 | 12 | CI/CD, Docker, AWS (EC2/S3/VPC/Lambda), Git commands, testing, Agile | 🟡 P3 | 4 | ⬜ | — |
 | 13 | Behavioral (STAR, production bug, AI-code ownership) | 🔴 P1 | 3 | 🟡 3 stories drafted: 525 bug (6.5/10), intro (7/10), AI ownership (7/10). Baaki: conflict, urgent change, code review, story points | 🟡 |
 
-**GC readiness: 26 / 100** (JS core 9 + polyfills 5 + tasks 5 + DSA 7). Last update: Sat 28 Nov, Round 4.
+**GC readiness: 29 / 100** (JS core 9 + polyfills 5 + tasks 5 + DSA 7 + React 3). Last update: Sun 29 Nov, React drills 1–2.
 Ye number pehle 22 tha. Naye areas (PBE, AI, DB, behavioral) add hone se weights re-balance hue hain, isliye kam dikh raha hai.
 
 Confidence: 🔴 kamzor · 🟡 theek-thaak · 🟢 interview-ready

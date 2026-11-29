@@ -1,0 +1,94 @@
+# React theory (interview ke 2-line answers)
+
+Har drill ke baad uski theory yahan judti hai. Answer bolne layak rakho: 2 line, phir example.
+
+## Drill 1: Counter (component, JSX, useState, events, props)
+
+**Component kya hai?**
+Ek JS function jo JSX return karta hai. Naam Capital se shuru hota hai, warna React use HTML tag samjhta hai.
+
+**JSX kya hai?**
+HTML jaisa syntax jo build ke time `React.createElement()` calls mein badal jaata hai. `{}` mein sirf expression chalta hai (statement nahi), ek hi parent ya `<>` Fragment hona chahiye, aur `class` ki jagah `className` likhte hain.
+
+**`useState` kya karta hai?**
+Component ko memory deta hai jo renders ke beech bachi rehti hai. `setX` call karne pe React component ko re-render karta hai, yaani function dobara chalta hai aur nayi value milti hai.
+
+**Normal `let` variable se kaam kyun nahi chalta?**
+Do wajah hain: (1) usko badalne se re-render trigger nahi hota, aur (2) re-render pe function dobara chalta hai, to `let count = 0` phir se 0 ho jaata hai, value bachti hi nahi.
+
+**State snapshot kya hai?**
+Ek render ke andar state ki value fixed rehti hai. `setCount(count + 1)` ke turant baad `console.log(count)` purani value hi deta hai, nayi value agle render mein milti hai.
+
+**`setCount(count + 1)` 3 baar call karo to +1 hi kyun hota hai? Fix kya hai?**
+Teeno calls same snapshot (`0`) padhti hain, to teeno "1 kar do" bolti hain. Fix hai functional updater `setCount(prev => prev + 1)`: React in functions ko queue mein chalata hai aur har ek ko pichla result deta hai. Rule: jab nayi value purani pe depend kare, `prev =>` use karo.
+
+**Batching kya hai?**
+React 18+ ek event ke saare `setState` calls jama karke sirf ek re-render karta hai. React 18 se ye `setTimeout`, promises aur native events mein bhi automatic hota hai.
+
+**Parent re-render hua to child?**
+By default saare children bhi re-render hote hain, chahe unke props na badle hon. Re-render ka matlab DOM update nahi hai: React diff karta hai aur DOM mein sirf badla hua hissa chhoota hai. Inline `onClick={() => ...}` har render pe **naya function** banata hai, to child ke props technically badal jaate hain (ye baat `React.memo`/`useCallback` mein kaam aayegi).
+
+**Rules of Hooks, aur hook `if` ke andar kyun nahi?**
+Hooks sirf top level pe call karo, condition, loop ya early `return` ke baad nahi. React har component ke hooks ko **call order** se pehchanta hai (1st `useState`, 2nd `useState`, ...). Condition badli to order shift ho jaata hai aur state galat hook ko mil jaati hai.
+
+**Events: `onClick={fn}` vs `onClick={fn()}`?**
+`fn` function pass karta hai jo click pe chalega. `fn()` render ke waqt hi call ho jaata hai. Agar wo `setState` karta hai to infinite re-render loop ban jaata hai. Argument bhejna ho to `onClick={() => fn("x")}`.
+
+**Props kya hain?**
+Parent se child ko jaane wale arguments, jo ek object mein milte hain. Ye read-only hain aur data upar se neeche jaata hai (one-way data flow). Best practice: signature mein destructure karo aur default value do: `function Button({ children, disabled = false })`.
+
+**Props vs State?**
+Props bahar se aate hain aur parent unhe control karta hai, read-only hote hain. State component ki apni memory hai jo `setX` se badalti hai. Dono ke badalne pe re-render hota hai.
+
+**Child parent ki state kaise badle? (lifting state up)**
+Parent state rakhta hai aur child ko callback prop deta hai (`onSave`). Child sirf callback chalata hai. Do siblings ko same data chahiye to state unke common parent mein rakho. Naming: prop ka naam `onX`, handler ka naam `handleX`.
+
+**`children` prop?**
+Component ke opening aur closing tag ke beech ka content: `<Button>+1</Button>`. Wrapper components (Button, Card, Modal) mein `label` prop se zyada flexible hai, kyunki text, icon ya koi bhi JSX daal sakte ho.
+
+**Anti-pattern: prop ko state mein copy karna**
+`useState(props.value)` sirf pehle render pe chalta hai, to parent baad mein value badle to child purani value dikhata hai. Prop seedha use karo. Copy tabhi karo jab wo initial value ho (`initialCount`).
+
+**Custom component ke prop names?**
+Native naam rakho (`disabled`, `onClick`, `type`), taaki use karne wala kuch naya na seekhe aur `{...rest}` spread seedha kaam kare.
+
+## Drill 2: Stopwatch (useEffect, cleanup, mount/unmount, useRef, stale closure)
+
+**Mount / Update / Unmount?**
+Mount: component pehli baar screen pe aaya. Update: state ya props badle to re-render hua. Unmount: component hata diya gaya aur uski state khatam. Conditional rendering (`{show && <Modal />}`) aur type badalna (`Counter` → `Stopwatch`) bhi mount/unmount hi hai.
+
+**Side effect kya hai, `useEffect` kyun?**
+Render ke bahar ki duniya ko chhoone wala kaam (timer, API, listener, `document.title`). Render pure rehna chahiye, isliye effect commit (DOM update) ke **baad** chalta hai.
+
+**Dependency array ⭐**
+Bina array: har render ke baad. `[]`: sirf mount pe. `[a, b]`: mount pe aur jab `a` ya `b` badle (React `Object.is` se compare karta hai). Class mapping: `[]` = `componentDidMount`, `[x]` = `componentDidUpdate`, aur cleanup = `componentWillUnmount`.
+
+**Cleanup kab chalta hai? Order kya hai?**
+Agle effect se **pehle** (jab deps badlein), aur unmount pe. Order: render → DOM update → purane effect ka cleanup → naya effect. Mount pe koi purana effect nahi hota, to cleanup nahi chalta. Agar effect ne early `return` kiya tha, to us run ka cleanup hai hi nahi.
+
+**Cleanup bhool gaye to?**
+Memory leak, unmount ke baad bhi timer chalta rehta hai. Bina deps + bina cleanup ke har render pe naya interval banta hai, phir 2, 4, 8..., aur speed bhaagti hai. Dev mode mein React 18+ StrictMode effects ko jaan-bujhkar 2 baar chalata hai (mount → unmount → mount), taaki missing cleanup pakda jaaye.
+
+**Stale closure kya hai?**
+Function (interval ya callback) jis render mein bana, usi render ki state ko closure mein pakad ke rakhta hai. `[isRunning]` + `setElapsed(elapsed + 10)` likho to `elapsed` hamesha 0 dikhta hai, aur screen `00:00.01` pe atak jaati hai. Fix: functional updater `setElapsed(p => p + 10)`.
+
+**Stale closure ko `elapsed` dependency mein daal ke "fix" kyun na karein?**
+Chalega, par har 10ms pe `elapsed` badlega, to cleanup → naya interval, yaani har tick pe interval band karke naya banana pad raha hai. Ye wasteful hai aur `setInterval` asal mein `setTimeout` jaisa ban jaata hai. Behtar: functional updater use karo aur deps minimum rakho.
+
+**`setInterval(fn, 10)` accurate hai?**
+Nahi. Delay **minimum** hota hai, guarantee nahi. Agar call stack busy ho to callback late chalta hai, aur background tab mein browser timer ko ≥1s tak throttle karta hai. Ye har baar thoda late hona jud ke drift ban jaata hai. Accurate stopwatch: Start pe `startRef.current = Date.now() - elapsed`, aur har tick pe `setElapsed(Date.now() - startRef.current)`. Tick sirf re-render karata hai, sahi time clock se aata hai.
+
+**`useState` vs `useRef`?**
+State badle to re-render hota hai, aur wo value screen ke liye hai. Ref (`{ current }`) renders ke beech bachta hai, badalne pe re-render **nahi** hota, aur turant (synchronously) update hota hai. Ref ke use: interval/timeout id, DOM element (`ref={inputRef}`), previous value, start time. Render ke dauraan `ref.current` padhna/likhna anti-pattern hai.
+
+**Interval id ref mein kyun, `let` ya state mein kyun nahi?**
+`let id` har render pe dobara ban jaata hai, to Pause handler ko purana id milta hi nahi. State mein rakho to bekaar re-render hoga, aur state async hai: Start pe jaldi do baar click karo to doosre click ko abhi bhi `null` dikhega aur do interval ban jaayenge. Ref turant update hota hai.
+
+**Derived value**
+Jo state/props se calculate ho sakta hai (`const Drill = drills[current]`, formatted time), use alag state mat banao. Har render pe calculate kar lo, warna do state ko sync rakhna padega.
+
+**Reconciliation basics**
+Re-render ke baad React naye aur purane tree ko compare karta hai. Same position pe type same ho to update karta hai (state bachti hai). Type alag ho to unmount + mount (state reset). Isiliye component ko kabhi doosre component ke andar define mat karo: har render pe naya type banta hai, aur har baar remount hota hai.
+
+**Pure helper component ke bahar**
+`formatTime` state/props use nahi karta, to use file level pe rakho. Har render pe naya function nahi banega, aur use alag se test bhi kar sakte ho.

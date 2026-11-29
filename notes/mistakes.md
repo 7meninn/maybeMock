@@ -168,3 +168,37 @@ Baaki results bhi chahiye → `Promise.allSettled`.
 - `return await Promise.all(...)` mein `await` faltu hai (try/catch na ho to): `return Promise.all(ids.map(fetchUser))`.
 - Lekin `ids.map(fetchUser)` se careful: `map` `(value, index, arr)` bhejta hai. `parseInt` wala bug yahi hai (`["1","2"].map(parseInt)` → `[1, NaN]`).
 - Error case: sequential mein pehli fail pe loop ruk jata hai (aage fetch nahi honge); parallel mein `Promise.all` reject. Fix: loop ke andar try/catch, ya `allSettled`.
+
+## React Drill 1: Counter (Sun 29 Nov), cross-q 3.5 / 5
+
+### ❌ Hook `if` ke andar kyun nahi?
+"if allowed nahi hai" wajah nahi hai. **Asli wajah:** React hooks ko **call order** se pehchanta hai. Condition false hui to ek hook skip ho jaata hai, aur uske baad ke saare hooks ko galat state mil jaati hai. Early `return` ke baad hook likhna bhi isi wajah se galat hai.
+
+### ⚠️ `let count` kyun nahi chalta: dono wajah bolo
+(1) Re-render trigger nahi hota. (2) Re-render pe `let count = 0` dobara chalta hai aur value reset ho jaati hai.
+
+### ⚠️ Re-render: ek line aur jodo
+"1 re-render" ke saath **batching** shabd bolo. Child re-render wale sawaal mein ye bhi bolo: inline `() => ...` har render pe naya function hai, to child ke props technically badal jaate hain.
+
+### 💡 Code habits
+- `cond ? true : false` → seedha `cond`
+- `==` → `===` (3 baar tokna pada)
+- Updater mein outer state ka naam mat lo: `setCount(prev => prev + 1)`, `count => count + 1` nahi (shadowing)
+- Custom prop ka naam native jaisa: `disabled`, `disable` nahi
+
+## React Drill 2: Stopwatch (Sun 29 Nov), cross-q 2 / 4
+
+### ⚠️ Start pe cleanup chalta hai ya nahi?
+Start **pehla render nahi hai**. Mount pehle ho chuka tha, aur us effect ne `!isRunning` pe early `return` kiya tha, to uska cleanup `undefined` tha. Start pe: re-render → purana cleanup (kuch nahi) → naya effect (interval bana). Pause pe: re-render → cleanup (`clearInterval`) → naya effect (early return).
+
+### ⚠️ `setElapsed(elapsed + 10)`: "kyun" bhi bolo
+`00:00.01` pe atakta hai, kyunki interval pehle render mein bana tha aur closure mein `elapsed = 0` pakda hua hai (**stale closure**). Har tick `0 + 10` set karta hai.
+
+### ❌ `elapsed` ko deps mein daalne ka nuksaan
+"Complex ho jaayega" jawab nahi hai. Asli baat: har 10ms pe effect cleanup + naya interval banata hai. Ye wasteful hai aur asal mein setTimeout jaisa ban jaata hai. Functional updater se deps minimum rakho.
+
+### ⚠️ Drift: wajah aur fix dono bolo
+Wajah: timer delay minimum hota hai (busy call stack, background tab throttling ≥1s). Fix: `startRef = Date.now() - elapsed`, aur har tick pe `Date.now() - startRef.current`.
+
+### ❌ Bug ko chala ke nahi dekha
+Bina deps/cleanup wala bug khud chala ke dekhna tha. Jo bug dekh liya, wo yaad rehta hai.

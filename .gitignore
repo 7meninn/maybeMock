@@ -16,3 +16,4 @@ notes/star-stories.md
 
 # your own solutions stay local (stubs are pushed for others)
 *.mine.js
+*.mine.jsx
