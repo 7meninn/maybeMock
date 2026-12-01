@@ -150,6 +150,38 @@ Client: saara data aa chuka hai, sirf `slice`. Server: `?page=2&limit=10`, aur D
 **Bootstrap `disabled` class vs attribute**
 Class sirf dikhne mein grey karti hai, button phir bhi clickable rehta hai. Asli rok ke liye `<button disabled>` attribute lagao.
 
+## Drill 5: Debounced search (project setup, folder structure, TS, custom hook, useMemo)
+
+**Project setup kaise karoge?**
+`pnpm create vite app --template react-ts` (npm mein `npm create vite@latest app -- --template react-ts`), phir `install` aur `dev`. Pehle boilerplate saaf karo. CRA deprecated hai (Feb 2025). Vite dev mein native ESM serve karta hai, to start aur HMR tez hain, aur production build Rollup se hota hai.
+
+**npm vs pnpm?**
+pnpm ek global content-addressable store aur hard links use karta hai, to disk kam lagti aur install tez hota hai. Strict `node_modules` phantom dependencies rokta hai. Wahi use karo jo team/CI use karti hai, aur ek project mein ek hi lock file rakho.
+
+**Folder structure?**
+`components/` (UI, PascalCase `.tsx`), `hooks/` (`useX.ts`), `utils/` (pure functions, React nahi), `data/` ya `api/`, `types/`. Ek file mein ek component. Bade app ke liye feature-based (`features/search/...`). Components patle rakho: logic hooks mein, aur pure logic utils mein, taaki test ho sake.
+
+**React + TS basics?**
+Props ka `type` banao (`onChange: (v: string) => void`, optional ke liye `?`). `useState` mein type inference chalta hai, `useState<Product[]>([])` / `useState<User | null>(null)` tab likho jab initial value se type pata na chale. Type-only import ke liye `import type`, jo `verbatimModuleSyntax` mein zaroori hai. Vite dev type-check nahi karta, sirf types strip karta hai. Type-check `build` (`tsc -b`) ya editor mein hota hai.
+
+**Debounce vs throttle?**
+Debounce: user ruk jaaye tab ek baar chalao, aur har naye trigger pe timer reset hota hai (search, autosave). Throttle: kitni bhi baar trigger ho, max ek baar har X ms mein chalao (scroll, resize).
+
+**`useDebounce` kaise kaam karta hai?**
+`useEffect` value badalne pe `setTimeout` lagata hai. Cleanup purana timer `clearTimeout` karta hai, isliye 400ms ke andar naya value aaye to pichla cancel ho jaata hai. Ye cancel hi debounce hai. Cleanup hata do to har value bas delay se set hogi, debounce nahi hoga.
+
+**Custom hook kya hai?**
+`use` se shuru hone wala function jo andar doosre hooks use kare, aur stateful logic reuse karne ke liye hota hai, UI ke liye nahi. Har component ko apni alag state milti hai, share nahi hoti. Rules of Hooks iske andar bhi lagte hain. Generic `useDebounce<T>(value: T): T` kisi bhi type ke saath chalta hai.
+
+**Input ko debounce karein ya search ko?**
+Do values rakho: `query` (input turant update hota hai, typing smooth rehti hai) aur `debouncedQuery` (search/API isi pe chalti hai). Input ko debounce karoge to typing atkegi.
+
+**`useMemo` yahan kyun?**
+Har keystroke pe `App` re-render hota hai. Agar search render mein seedha likha hai, to wo har keystroke pe chalegi aur debounce bekaar ho jaayega. `useMemo(() => search(...), [debouncedQuery])` sirf debounced value badalne pe chalta hai. API call ho to wo `useEffect([debouncedQuery])` mein jaati hai. StrictMode dev mein `useMemo` ka function 2 baar chalta hai, isliye log double dikhte hain.
+
+**Presentational component**
+`SearchBox` ke paas state nahi hai, wo `value` + `onChange(string)` leta hai. Parent ko DOM event ki details nahi jaanni padti, ye abstraction hai. Accessibility ke liye `aria-label` lagao jab visible label na ho.
+
 ## Theory-only (drill nahi, sirf bolna aana chahiye)
 
 **SSR vs CSR vs SSG, aur Next.js kyun?**

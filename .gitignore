@@ -17,3 +17,6 @@ notes/star-stories.md
 # your own solutions stay local (stubs are pushed for others)
 *.mine.js
 *.mine.jsx
+
+# your own per-drill React apps (Drill 5+) stay local, like *.mine.jsx
+practice/react-apps/

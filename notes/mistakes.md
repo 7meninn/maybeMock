@@ -219,3 +219,17 @@ Dropdown "All" dikhata tha par list khaali thi. Fix: derived `activeCategory`.
 
 ### 💡 Cross-q ke jawab nahi diye (#2 `0 &&`, #3 index key, #4 10k items/useMemo, #5 uncontrolled)
 Answers `react-theory.md` ke Drill 3 section mein hain. GC se pehle zaroor padhna.
+
+## React Drill 5: Debounced search (Tue 1 Dec), cross-q 2.5 / 4
+
+### ❌ API call `useMemo` mein?
+Nahi, `useEffect` mein. `useMemo` render ke dauraan chalne wali **pure, synchronous** calculation ke liye hai. `fetch` side effect hai aur async hai: `useMemo` sirf Promise lautayega, data nahi. Cleanup/abort ka koi tareeka nahi, aur StrictMode/cache drop pe double request jaati hai. Sahi: `useEffect(() => { fetch... }, [debouncedQuery])` + data/loading/error state, ya TanStack Query.
+
+### ⚠️ Race condition: "screen pe kya dikhega" bhi bolo
+Pehli ("mou") response baad mein aayi to "mouse" ke results ko **overwrite** kar degi, aur input "mouse" dikhega par list "mou" ki. Fix: cleanup mein `controller.abort()`, ya `let ignore = false` + cleanup mein `ignore = true`.
+
+### ⚠️ Custom hook state: "kyun" bhi bolo
+Har component mein hook call ki apni alag state hoti hai. Hook logic share karta hai, state nahi. State share karni ho to lift up karo ya Context use karo.
+
+### 💡 Throttle hook: implementation detail
+`useRef` mein last run time rakho. Gap ≥ interval ho to turant update karo (leading). Warna bache hue time ka timer lagao, taaki aakhri value bhi aaye (trailing).
