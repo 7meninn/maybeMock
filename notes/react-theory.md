@@ -95,6 +95,61 @@ Re-render ke baad React naye aur purane tree ko compare karta hai. Same position
 
 ---
 
+## Drill 3: Filter + Sort (controlled input, derived state, keys, immutability)
+
+**Controlled vs uncontrolled input?**
+Controlled: value React state se aati hai (`value` + `onChange`), aur state hi source of truth hai, to validate, reset ya transform kar sakte ho. Uncontrolled: value DOM ke paas rehti hai, aur submit pe `useRef` se padhte ho (`defaultValue` deke). Simple form ya file input ke liye theek hai. Sirf `value` diya aur `onChange` nahi, to input read-only ho jaata hai.
+
+**`<select>` React mein?**
+Wo bhi controlled hai: `<select value={x} onChange={...}>`. `<option selected>` mat likho. Agar `value` kisi option se match na kare, to browser pehla option dikhata hai, aur UI state se jhooth bolta hai.
+
+**Derived state ⭐**
+Jo state/props se calculate ho sakta hai (filtered list, count, unique categories), use state mat banao, render mein calculate karo. `useState(list)` + `useEffect(() => setFiltered(...))` anti-pattern hai: double render, do sources of truth, aur bugs (filter chhoti list pe chalta rehta hai, backspace pe items wapas nahi aate).
+
+**Faceted filter: options kis list se?**
+Search ke baad, category filter se pehle wali list se. Final list se nikaaloge to category chunte hi dropdown mein sirf wahi bachegi aur user lock ho jaayega.
+
+**Invalid selection (chuni hui category ab options mein nahi)?**
+Derived fix: `const active = options.includes(sel) ? sel : "All"`, aur state ko mat chhedo. Isse search khaali karne pe purani selection apne aap wapas aa jaati hai. `useEffect` mein `setCategory` = extra render + sync bug. Agar reset hi chahiye to search ke event handler mein karo.
+
+**`key` kyun? Index kab galat hai? ⭐**
+Key reconciliation mein batata hai ki kaunsa item kaunsa hai. List filter, sort ya insert hoti ho to index key se React galat item ki state/DOM reuse karta hai (input text ya checkbox shift ho jaata hai). Index tabhi chalta hai jab list static ho, kabhi reorder na ho, aur items ki apni state na ho. `Math.random()` kabhi nahi, kyunki har render pe sab remount hoga.
+
+**`sort()` trap / immutability**
+`sort()` original array ko mutate karta hai. Props/state/constants pe `[...arr].sort()` ya `arr.toSorted()` (ES2023) use karo. React reference compare karta hai: mutate kiya to "kuch nahi badla" samjhega. `filter`/`map` hamesha naya array dete hain.
+
+**`{count && <X/>}` trap**
+`count = 0` hua to screen pe `0` print hoga (`0` falsy hai par valid React child hai). `count > 0 && ...`, `!!count &&`, ya ternary use karo.
+
+**10,000 items pe filter/sort har keystroke pe?**
+Pehle measure karo. Slow ho to `useMemo(() => ..., [query, category, sortKey])` lagao, taaki sirf deps badalne pe hi recompute ho. Input lag ke liye debounce (Drill 5) ya `useDeferredValue`, aur DOM bhaari ho to pagination ya virtualization. `useMemo` har jagah mat lagao, uska bhi cost hai.
+
+**Reusable component**
+Generic `Select({ options, value, onChange })` category aur sort dono ke liye chala. Display label ko logic ki key mat banao: `{ value: "price-asc", label: "Price: low → high" }`. Defaults ek constant mein rakho, aur comparators ka lookup object component ke bahar.
+
+## Drill 4: Pagination (derived page data, reset in handler, ellipsis)
+
+**Pagination mein state kitni?**
+Sirf `page` (aur `pageSize`, `query`). `totalPages = ceil(total / size)`, `start = (page − 1) × size`, `end = min(start + size, total)`, `slice(start, end)`, aur active button: ye sab derived hain. Order: pehle filter/search, phir slice.
+
+**Search ya page size badle to page range se bahar?**
+Handler mein `setPage(1)` karo, kyunki user action → handler. `useEffect` se reset karoge to extra render hoga aur ek pal galat page dikhega. Defensive option: `goTo` mein clamp, `Math.min(Math.max(p, 1), totalPages)`. `isLast = page >= totalPages`, taaki 0 results pe bhi Next disabled rahe.
+
+**`<select>` ki value?**
+Hamesha string aati hai. Number chahiye to `Number(v)` ya `parseInt(v, 10)`, warna `0 + "10"` = `"010"`.
+
+**Page buttons + ellipsis?**
+`Array.from({ length: n }, (_, i) => i + 1)` se pages ka array banao, phir map karke button banao, aur click pe `setPage(n)`. Ellipsis ek pure function `getPageList(page, total)` se aata hai: max 7 slots (first, last, current ± 1, "…"), aur 3 case hain: shuru, beech, end. "…" do baar aa sakta hai, to uski key mein position jodo.
+
+**Pure helper component ke bahar kyun?**
+Ye state/props use nahi karta, to har render pe dobara banane ka koi fayda nahi. Logic UI se alag rehta hai (separation of concerns), aur React ke bina plain unit test ho jaata hai: `expect(getPageList(10, 20)).toEqual([1, "…", 9, 10, 11, "…", 20])`.
+
+**Client vs server pagination?**
+Client: saara data aa chuka hai, sirf `slice`. Server: `?page=2&limit=10`, aur DB mein `LIMIT 10 OFFSET 10` / `.skip().limit()`, jo bade data ke liye zaroori hai. Bahut bade ya live data pe offset slow hota hai aur rows skip/duplicate ho sakti hain, to cursor-based (`?after=lastId`) use karte hain, jaise infinite scroll mein.
+
+**Bootstrap `disabled` class vs attribute**
+Class sirf dikhne mein grey karti hai, button phir bhi clickable rehta hai. Asli rok ke liye `<button disabled>` attribute lagao.
+
 ## Theory-only (drill nahi, sirf bolna aana chahiye)
 
 **SSR vs CSR vs SSG, aur Next.js kyun?**

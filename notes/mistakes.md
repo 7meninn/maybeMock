@@ -202,3 +202,20 @@ Wajah: timer delay minimum hota hai (busy call stack, background tab throttling 
 
 ### ❌ Bug ko chala ke nahi dekha
 Bina deps/cleanup wala bug khud chala ke dekhna tha. Jo bug dekh liya, wo yaad rehta hai.
+
+## React Drill 3: Filter + Sort (Sun 29 Nov), cross-q skip kiye
+
+### ❌ Derived state ko `useState` + `useEffect` mein daala
+Pehla version: `useState(PRODUCTS)` + effect mein `setList(list.filter(...))`. Ye already filtered list pe filter karta tha, to backspace pe items wapas nahi aate the. Deps bhi `query` likha tha, `[query]` nahi. **Rule:** jo calculate ho sakta hai, wo render mein `const` hai.
+
+### ❌ Child mein parent ka variable use kiya
+`Select` ke andar `value={category}` likha, jabki `category` parent ki state thi, to `ReferenceError`. Child ko parent ka data **sirf props** se milta hai.
+
+### ⚠️ Har product ka option bana diya (duplicates), "All" nahi tha, `<li>`/`<option>` pe key nahi thi
+Fix: `["All", ...new Set(list.map(p => p.category))]`, aur `key={p.id}`.
+
+### ⚠️ Edge case miss: chuni hui category search ke baad options se gayab
+Dropdown "All" dikhata tha par list khaali thi. Fix: derived `activeCategory`.
+
+### 💡 Cross-q ke jawab nahi diye (#2 `0 &&`, #3 index key, #4 10k items/useMemo, #5 uncontrolled)
+Answers `react-theory.md` ke Drill 3 section mein hain. GC se pehle zaroor padhna.
