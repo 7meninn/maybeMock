@@ -182,6 +182,32 @@ Har keystroke pe `App` re-render hota hai. Agar search render mein seedha likha 
 **Presentational component**
 `SearchBox` ke paas state nahi hai, wo `value` + `onChange(string)` leta hai. Parent ko DOM event ki details nahi jaanni padti, ye abstraction hai. Accessibility ke liye `aria-label` lagao jab visible label na ho.
 
+## Drill 6: Fetch with loading/error (API layer, AbortController, status union)
+
+**`fetch` 404/500 pe reject karta hai?** ⭐
+Nahi. Sirf network failure ya abort pe reject karta hai. HTTP error pe bhi promise resolve hota hai, isliye `if (!res.ok) throw new Error(...)` khud likhna padta hai. axios 4xx/5xx pe khud reject karta hai.
+
+**`useEffect(async () => ...)` kyun nahi?**
+Async function Promise lautata hai, jabki React effect se sirf cleanup function ya `undefined` expect karta hai. Andar ek async function banake call karo, ya `.then/.catch` use karo.
+
+**API layer alag kyun?**
+Components ko URL, params ya response ka shape nahi pata hona chahiye. API badli to sirf `api/` file badlegi. Query string ke liye `URLSearchParams` use karo, jo encoding khud kar deta hai. API function error throw karta hai, catch nahi karta, kyunki error pe kya dikhana hai ye UI decide karta hai.
+
+**Loading/error/data: teen boolean ya ek status?**
+Ek `status` union (`"idle" | "loading" | "error" | "success"`) rakho, taaki impossible states (loading + error dono true) ban hi na sakein. TS discriminated union mein `products` sirf success mein aur `error` sirf error mein hota hai, aur `status` check karte hi TS type narrow kar deta hai.
+
+**Race condition kya hai, fix kya hai?** ⭐
+"mou" ki slow response "mouse" ke baad aaye to wo naye results ko overwrite kar deti hai, aur input aur list match nahi karte. Fix: effect mein `new AbortController()`, `fetch(url, { signal })`, aur cleanup mein `controller.abort()`, jisse purani request network se cancel ho jaati hai. Alternative: `let ignore = false`, cleanup mein `ignore = true`, aur response pe `if (!ignore) setState`.
+
+**Abort ka error?**
+Abort hone pe fetch `AbortError` se reject karta hai. Ise ignore karo (`if (controller.signal.aborted) return`), warna har keystroke pe error flash hoga. Catch mein `err` ka type `unknown` hota hai, to `.message` padhne se pehle `err instanceof Error` check karo.
+
+**Effect mein `setLoading(true)`? (React 19 lint)**
+`eslint-plugin-react-hooks` v7 ka `set-state-in-effect` rule effect body mein synchronous `setState` ko flag karta hai, kyunki usse cascading render hota hai. Modern pattern: result ke saath uski `key` (query + attempt) save karo, aur loading derive karo (`result.key !== requestKey`). State sirf async callback mein set karo. Retry: `attempt` counter badhao, key badlegi aur effect dobara chalega.
+
+**Production mein?**
+TanStack Query / RTK Query caching, dedupe, retry, background refetch, race conditions aur stale data sab sambhal lete hain. Hand-written version yeh dikhane ke liye hai ki andar kya hota hai.
+
 ## Theory-only (drill nahi, sirf bolna aana chahiye)
 
 **SSR vs CSR vs SSG, aur Next.js kyun?**

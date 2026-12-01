@@ -233,3 +233,17 @@ Har component mein hook call ki apni alag state hoti hai. Hook logic share karta
 
 ### 💡 Throttle hook: implementation detail
 `useRef` mein last run time rakho. Gap ≥ interval ho to turant update karo (leading). Warna bache hue time ka timer lagao, taaki aakhri value bhi aaye (trailing).
+
+## React Drill 6: Fetch + loading/error (Tue 1 Dec), cross-q ~2.75 / 5
+
+### ⚠️ 404 → poori chain bolo
+`fetch` resolve hota hai → `!res.ok` pe `throw` → `searchProducts` ka promise reject → hook ka `.catch` → error result → `status: "error"` → UI mein message + Retry.
+
+### ⚠️ Race condition "thode time" ke liye nahi
+Debounce ke baad bhi race hoti hai: user "pho" ke baad 400ms ruka (request gayi), phir "ne" likha. Agar purani response **baad mein** aayi, to classic code mein galat data **hamesha ke liye** reh jaata hai, thodi der ke liye nahi. Hamare key-based code mein galat data nahi dikhta, par bina abort ke "Loading…" atak sakta hai. Isliye abort zaroori hai.
+
+### ❌ 3 alag `useState` ka problem "3 render" nahi hai
+Batching (React 18+) teeno set calls ko ek hi render bana deta hai (Drill 1!). Asli problem **impossible states** hai: `isLoading` aur `isError` dono `true`, ya error ke saath purana `data`. Har jagah teeno ko sahi order mein reset karna yaad rakhna padta hai. Status union se ye bug ban hi nahi sakta.
+
+### ❌ "Production mein khud likhoge?" → "AI likhega" mat bolo
+SME list mein "vibe coding ya human-in-the-loop?" explicitly hai. Jawab: *"Nahi. Production mein TanStack Query / RTK Query use karunga, jo caching, dedupe, retry, race conditions aur refetch on focus sambhalta hai. Hand-written version sirf ye dikhane ke liye hai ki andar kya hota hai. AI se code likhwaun to bhi khud review aur test karke hi merge karta hoon."*
